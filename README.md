@@ -1,53 +1,40 @@
 # paperreview
 
-[中文] | [English](README.en.md)
+中文 · [English](README.en.md)
 
-这是一个从 [`ai-collab-playbook`](https://github.com/cnfjlhj/ai-collab-playbook) 里拆出来的独立 skill / CLI 小仓，聚焦一件事：
-**把接近定稿的论文 PDF 提交到 `paperreview.ai`，并轮询拉回结果。**
+用两条 Python 命令把接近定稿的 PDF 交给 [paperreview.ai](https://paperreview.ai) 评阅，再把返回的意见存到论文旁边。下次打开稿子，就能找到同一版的 Markdown 评语和原始 JSON。
 
-它不是本地论文自审工作流本体；更适合做“已经基本改完，再拉一个外部第二意见”的那一步。
+**这一步会把论文交给第三方。** 如果稿件不方便外传，或你只想自己查论证和引用，可以直接用 [paper-review-pipeline](https://github.com/cnfjlhj/paper-review-pipeline)。
 
-## 适用场景
+## 先在本地检查
 
-- 论文已经接近定稿
-- 你已经先做过本地 review
-- 想再拿一个外部服务视角做补充判断
-- 想避免手工网页上传，改用更可复现的 CLI 流程
-
-## 仓库内容
-
-- [`SKILL.md`](SKILL.md)：skill 入口说明
-- [`scripts/submit_http.py`](scripts/submit_http.py)：提交 PDF 并拿 token
-- [`scripts/watch_review.py`](scripts/watch_review.py)：轮询结果并保存 `.json` / `.md`
-
-## 快速开始
-
-先做 dry-run：
+在仓库根目录运行，把 `paper.pdf` 换成自己的文件路径。
 
 ```bash
-python scripts/submit_http.py --pdf "/path/to/paper.pdf" --dry-run
+python -m pip install requests
+python scripts/submit_http.py --pdf paper.pdf --dry-run
 ```
 
-真正提交：
+看到 `mode: dry-run (no network calls)`，说明脚本完成了路径和文件头等基本检查。它还没有联系评阅服务，也没有判断论文内容。
+
+## 确定可以外传，再提交
+
+以下命令会实际上传 PDF，并把你填写的邮箱和会议名称提交给服务。请先替换示例邮箱。脚本没有撤回功能。
 
 ```bash
-python scripts/submit_http.py --pdf "/path/to/paper.pdf" --venue ICLR --email "you@example.com" --submit
+python scripts/submit_http.py --pdf paper.pdf --venue ICLR --email "you@example.com" --submit
 ```
 
-轮询结果：
+成功拿到 token 后，[提交脚本](scripts/submit_http.py) 默认把它写入 `paper.pdf.paperreview.token.txt`。保留这个文件就能接着查进度，无需重复上传。
+
+## 取回评语
 
 ```bash
-python scripts/watch_review.py --pdf "/path/to/paper.pdf"
+python scripts/watch_review.py --pdf paper.pdf
 ```
 
-## 注意事项
+[查询脚本](scripts/watch_review.py) 默认每 10 分钟查一次，最多等 48 小时。加 `--once` 只查一次。看到 `READY: saved` 时，打开带时间戳的 `.md` 阅读评语。原始 `.json` 里也有 token，请和 token 文件、提交日志一起保密，别提交到 Git。
 
-- `--submit` 是真实外部副作用，不可逆，默认应先 `--dry-run`
-- 公共版本不内置个人邮箱，提交时请显式传 `--email`
-- 这个仓高度依赖 `paperreview.ai` 当前公开接口的可用性
-- 它不能替代本地论文自审，只更适合作为后续外部二审桥接
+两个脚本都依赖网站接口。遇到超时，先确认是否已经收到 token，避免重复提交。更多选项见 [SKILL.md](SKILL.md)。
 
-## 关联主仓
-
-- 主仓首页：<https://github.com/cnfjlhj/ai-collab-playbook>
-- 更完整的本地自审 workflow：<https://github.com/cnfjlhj/paper-review-pipeline>
+来自 [ai-collab-playbook](https://github.com/cnfjlhj/ai-collab-playbook)。

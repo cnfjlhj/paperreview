@@ -1,53 +1,40 @@
 # paperreview
 
-[中文](README.md) | English
+[中文](README.md) · English
 
-This is a standalone spin-out from [`ai-collab-playbook`](https://github.com/cnfjlhj/ai-collab-playbook), focused on one job:
-**submit a near-final paper PDF to `paperreview.ai` and poll for the returned review artifacts.**
+Submit a near-final PDF to [paperreview.ai](https://paperreview.ai) from the command line. A second Python script saves the review beside that version of the paper as readable Markdown and raw JSON.
 
-This is not the main local paper-review workflow. It is better used as the external second-opinion step after a local review pass.
+**Submitting sends the manuscript to a third party.** For a draft that needs to stay out of external review services, use the checklists in [paper-review-pipeline](https://github.com/cnfjlhj/paper-review-pipeline).
 
-## When to Use It
+## Check the file locally
 
-- Your paper is already near final
-- You have already done a local review pass
-- You want an extra external signal before submission
-- You want a repeatable CLI flow instead of manual web upload
-
-## Repository Contents
-
-- [`SKILL.md`](SKILL.md): the skill entry point
-- [`scripts/submit_http.py`](scripts/submit_http.py): submit the PDF and get a token
-- [`scripts/watch_review.py`](scripts/watch_review.py): poll and save `.json` / `.md` outputs
-
-## Quick Start
-
-Dry-run first:
+From the repository root, replace `paper.pdf` with your file path.
 
 ```bash
-python scripts/submit_http.py --pdf "/path/to/paper.pdf" --dry-run
+python -m pip install requests
+python scripts/submit_http.py --pdf paper.pdf --dry-run
 ```
 
-Real submit:
+Look for `mode: dry-run (no network calls)`. The script checks the path and PDF header. It hasn't contacted the service or reviewed the paper's contents.
+
+## Submit a paper you can share
+
+The following command uploads the PDF and sends your email address and venue to the service. Replace the example email first. The script has no undo command.
 
 ```bash
-python scripts/submit_http.py --pdf "/path/to/paper.pdf" --venue ICLR --email "you@example.com" --submit
+python scripts/submit_http.py --pdf paper.pdf --venue ICLR --email "you@example.com" --submit
 ```
 
-Poll results:
+When the service returns a token, the [submission script](scripts/submit_http.py) saves it to `paper.pdf.paperreview.token.txt` by default. Keep that file to resume checking the review without another upload.
+
+## Fetch the review
 
 ```bash
-python scripts/watch_review.py --pdf "/path/to/paper.pdf"
+python scripts/watch_review.py --pdf paper.pdf
 ```
 
-## Notes
+The [watcher](scripts/watch_review.py) polls every 10 minutes for up to 48 hours by default. Add `--once` for a single check. When you see `READY: saved`, open the timestamped `.md` file. The raw JSON includes the token, so keep it, the token file and submission logs out of version control.
 
-- `--submit` is a real irreversible external side effect, so dry-run should come first
-- The public version ships with no fixed email; pass `--email` explicitly for real submissions
-- This repo depends heavily on the current public `paperreview.ai` interface
-- It is not a replacement for local paper review; it is a bridge to an external second opinion
+Both scripts depend on the website's endpoints. After a timeout, check whether you already have a token before submitting again. See [SKILL.md](SKILL.md) for more options.
 
-## Origin
-
-- Main repo: <https://github.com/cnfjlhj/ai-collab-playbook>
-- Local review companion repo: <https://github.com/cnfjlhj/paper-review-pipeline>
+From [ai-collab-playbook](https://github.com/cnfjlhj/ai-collab-playbook).
